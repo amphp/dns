@@ -30,6 +30,21 @@ class Rfc1035StubResolverTest extends AsyncTestCase
         $this->whenResolve("abc.de", DnsRecord::TXT);
     }
 
+    public function testResolvesIpLiteralsWithoutChangingTheirRepresentation(): void
+    {
+        $resolver = new Rfc1035StubDnsResolver(null, new StaticDnsConfigLoader(new DnsConfig(['127.0.0.1'])));
+
+        $addresses = [
+            '192.0.2.1' => DnsRecord::A,
+            '2001:DB8::1' => DnsRecord::AAAA,
+            '::ffff:192.0.2.1' => DnsRecord::AAAA,
+        ];
+
+        foreach ($addresses as $ip => $type) {
+            self::assertEquals([new DnsRecord($ip, $type)], $resolver->resolve($ip));
+        }
+    }
+
     public function testIpAsArgumentWithIPv4Restriction(): void
     {
         $this->expectException(DnsException::class);

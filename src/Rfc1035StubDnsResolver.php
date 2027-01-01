@@ -107,15 +107,9 @@ final class Rfc1035StubDnsResolver implements DnsResolver
         }
 
         // Check if provided $name is an IP address.
-        $isIp = \array_filter([
-            DnsRecord::A => \filter_var($name, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4),
-            DnsRecord::AAAA => \filter_var($name, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6),
-        ]);
-
-        // If the name is an IP address, return that IP (or throw if it does match the type restriction).
-        if ($isIp) {
-            $type = \array_key_first($isIp);
-            if (!\in_array($type, $recordTypes, true)) {
+        if (\filter_var($name, \FILTER_VALIDATE_IP) !== false) {
+            $type = \str_contains($name, ':') ? DnsRecord::AAAA : DnsRecord::A;
+            if ($typeRestriction !== null && $typeRestriction !== $type) {
                 throw new DnsException("Got an IP address that is not valid for the restricted record type");
             }
 
