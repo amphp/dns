@@ -1,0 +1,6 @@
+127.0.0.1 one
+127.0.0.1 two # comment
+invalid ignored
+::1 three
+::1 four
+192.0.2.1 last

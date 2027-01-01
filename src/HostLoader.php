@@ -26,33 +26,42 @@ final class HostLoader
         }
 
         $data = [];
+        $address = null;
 
-        $lines = \array_filter(\array_map("trim", \explode("\n", $contents)));
-        unset($contents);
+        $offset = 0;
+        $length = \strlen($contents);
+        while ($offset < $length) {
+            $end = \strpos($contents, "\n", $offset);
+            $line = \substr($contents, $offset, ($end === false ? $length : $end) - $offset);
+            $offset += \strlen($line) + 1;
 
-        foreach ($lines as $line) {
             // Strip inline comments; # starts a comment anywhere on the line.
             if (($commentStart = \strpos($line, "#")) !== false) {
                 $line = \substr($line, 0, $commentStart);
             }
 
-            $parts = \preg_split('/\s+/', \trim($line));
-            \assert(\is_array($parts)); // For Psalm.
-
-            if (!($ip = \inet_pton($parts[0]))) {
+            $line = \trim($line);
+            if ($line === '') {
                 continue;
             }
 
-            if (isset($ip[4])) {
-                $key = DnsRecord::AAAA;
-            } else {
-                $key = DnsRecord::A;
+            $parts = \preg_split('/\s+/', $line);
+            \assert(\is_array($parts)); // For Psalm.
+
+            // Reuse the validated address and its record type across consecutive entries.
+            if (!isset($key) || $parts[0] !== $address) {
+                if (!($ip = \inet_pton($parts[0]))) {
+                    continue;
+                }
+
+                $address = $parts[0];
+                $key = isset($ip[4]) ? DnsRecord::AAAA : DnsRecord::A;
             }
 
             for ($i = 1, $l = \count($parts); $i < $l; $i++) {
                 try {
                     $normalizedName = normalizeName($parts[$i]);
-                    $data[$key][$normalizedName] = $parts[0];
+                    $data[$key][$normalizedName] = $address;
                 } catch (InvalidNameException) {
                     // ignore invalid entries
                 }
