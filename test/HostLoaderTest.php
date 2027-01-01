@@ -35,6 +35,22 @@ class HostLoaderTest extends AsyncTestCase
         ], $loader->loadHosts());
     }
 
+    public function testRepeatedAddressesAndFamilyChanges(): void
+    {
+        $loader = new HostLoader(__DIR__ . "/data/hosts.repeated");
+        self::assertSame([
+            DnsRecord::A => [
+                "one" => "127.0.0.1",
+                "two" => "127.0.0.1",
+                "last" => "192.0.2.1",
+            ],
+            DnsRecord::AAAA => [
+                "three" => "::1",
+                "four" => "::1",
+            ],
+        ], $loader->loadHosts());
+    }
+
     public function testIgnoresInvalidNames(): void
     {
         $loader = new HostLoader(__DIR__ . "/data/hosts.invalid.name");
