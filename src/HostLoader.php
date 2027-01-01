@@ -28,6 +28,7 @@ final class HostLoader
         $data = [];
 
         $lines = \array_filter(\array_map("trim", \explode("\n", $contents)));
+        unset($contents);
 
         foreach ($lines as $line) {
             // Strip inline comments; # starts a comment anywhere on the line.
